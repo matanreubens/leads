@@ -1,0 +1,3 @@
+
+
+Scaffold-DbContext "Server=.\SQLEXPRESS;Database=LeadsDB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true; Integrated security=true;" Microsoft.EntityFrameworkCore.SqlServer -OutputDir Models -Project Leads -force

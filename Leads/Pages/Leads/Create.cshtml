@@ -1,0 +1,313 @@
+@page "{agentPublicId?}"
+@model Leads.Pages.Leads.CreateModel
+@{
+    ViewData["Title"] = "יצירת ליד חדש";
+    Layout = User.Identity.IsAuthenticated ? "_Layout" : "_LoginLayout";
+}
+
+<div class="page-header">
+    <h2>יצירת ליד חדש</h2>
+    <p>הוספת ליד חדש למערכת</p>
+</div>
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <span>יצירת ליד חדש עבור הסוכן: @Model.AgentName</span>
+                    </div>
+
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" asp-for="Lead.AgentId" />
+                        <input type="hidden" asp-for="PublicId" />
+                        <!-- פרטים בסיסיים -->
+                        <h4 class="mb-3">פרטים אישיים</h4>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.FirstName" class="form-label">שם פרטי</label>
+                                <input asp-for="Lead.FirstName" class="form-control" required />
+                                <span asp-validation-for="Lead.FirstName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.LastName" class="form-label">שם משפחה</label>
+                                <input asp-for="Lead.LastName" class="form-control" required />
+                                <span asp-validation-for="Lead.LastName" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.Phone" class="form-label">טלפון</label>
+                                <input asp-for="Lead.Phone" class="form-control" required />
+                                <span asp-validation-for="Lead.Phone" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.Email" class="form-label">אימייל</label>
+                                <input asp-for="Lead.Email" type="email" class="form-control" />
+                                <span asp-validation-for="Lead.Email" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.IdNumber" class="form-label">תעודת זהות</label>
+                                <input asp-for="Lead.IdNumber" class="form-control" />
+                                <span asp-validation-for="Lead.IdNumber" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Lead.InsuranceType" class="form-label">סוג ביטוח</label>
+                                <select asp-for="Lead.InsuranceType" id="insuranceType" class="form-select" required onchange="toggleInsuranceFields()">
+                                    <option value="">בחר סוג ביטוח</option>
+                                    <option value="ביטוח עסק">ביטוח עסק</option>
+                                    <option value="ביטוח בעלי חיים">ביטוח בעלי חיים</option>
+                                    <option value="ביטוח דירה">ביטוח דירה</option>
+                                    <option value="ביטוח רכב">ביטוח רכב</option>
+                                </select>
+                                <span asp-validation-for="Lead.InsuranceType" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <!-- שדות ביטוח דירה -->
+                        <div id="homeInsuranceFields" style="display: none;">
+                            <h4 class="mt-4 mb-3">פרטי ביטוח דירה</h4>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">כתובת (עיר, רחוב, מספר)</label>
+                                <input name="InsuranceData.Address" class="form-control" />
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סוג ביטוח דירה</label>
+                                    <select name="InsuranceData.HomeInsuranceType" class="form-select">
+                                        <option value="">בחר סוג ביטוח דירה</option>
+                                        <option value="מבנה">מבנה</option>
+                                        <option value="תכולה">תכולה</option>
+                                        <option value="מבנה+תכולה">מבנה+תכולה</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סוג מגורים</label>
+                                    <select name="InsuranceData.ResidenceType" class="form-select">
+                                        <option value="">בחר סוג מגורים</option>
+                                        <option value="בית פרטי">בית פרטי</option>
+                                        <option value="דירה בבנין קומות">דירה בבנין קומות</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">גודל הבית במ"ר</label>
+                                    <input name="InsuranceData.HomeSize" type="number" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סכום ביטוח התכולה</label>
+                                    <select name="InsuranceData.ContentInsuranceAmount" class="form-select">
+                                        <option value="">בחר סכום</option>
+                                        <option value="100000">100,000 ₪</option>
+                                        <option value="150000">150,000 ₪</option>
+                                        <option value="200000">200,000 ₪</option>
+                                        <option value="250000">250,000 ₪</option>
+                                        <option value="300000">300,000 ₪</option>
+                                        <option value="350000">350,000 ₪</option>
+                                        <option value="400000">400,000 ₪</option>
+                                        <option value="450000">450,000 ₪</option>
+                                        <option value="500000">500,000 ₪</option>
+                                        <option value="550000">550,000 ₪</option>
+                                        <option value="600000">600,000 ₪</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">האם יש תכשיטים ודברי ערך?</label>
+                                    <select name="InsuranceData.HasJewelry" class="form-select">
+                                        <option value="">בחר</option>
+                                        <option value="true">כן</option>
+                                        <option value="false">לא</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">אם קיים שיעבוד, לאיזה בנק?</label>
+                                    <input name="InsuranceData.MortgageBank" class="form-control" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- שדות ביטוח רכב -->
+                        <div id="carInsuranceFields" style="display: none;">
+                            <h4 class="mt-4 mb-3">פרטי ביטוח רכב</h4>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">תאריך לידה בעל הרכב</label>
+                                    <input name="InsuranceData.OwnerBirthDate" type="date" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">כתובת (עיר, רחוב, מספר)</label>
+                                    <input name="InsuranceData.Address" class="form-control" />
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">תאריך תחילת מועד הפוליסה</label>
+                                    <input name="InsuranceData.PolicyStartDate" type="date" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">שנות וותק רישיון נהיגה</label>
+                                    <input name="InsuranceData.DrivingLicenseYears" type="number" class="form-control" />
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">מספר רישוי</label>
+                                    <input name="InsuranceData.LicensePlateNumber" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סוג רכב</label>
+                                    <select name="InsuranceData.VehicleType" class="form-select">
+                                        <option value="">בחר סוג רכב</option>
+                                        <option value="פרטי">פרטי</option>
+                                        <option value="מסחרי">מסחרי</option>
+                                        <option value="לימוד נהיגה">לימוד נהיגה</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">פרמיית ביטוח</label>
+                                    <input name="InsuranceData.InsurancePremium" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">אם קיים שיעבוד, לאיזו פירמה?</label>
+                                    <input name="InsuranceData.LienCompany" class="form-control" />
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">שנת רכב</label>
+                                    <input name="InsuranceData.VehicleYear" type="number" class="form-control" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">מיגון שקיים ברכב</label>
+                                    <select name="InsuranceData.VehicleSecurity" class="form-select" multiple>
+                                        <option value="אין מיגון">אין מיגון</option>
+                                        <option value="קודנית">קודנית</option>
+                                        <option value="כספת">כספת</option>
+                                        <option value="עלוקה">עלוקה</option>
+                                        <option value="איתורן">איתורן</option>
+                                    </select>
+                                    <small class="text-muted">ניתן לבחור מספר אפשרויות</small>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">יש עבר ביטוחי?</label>
+                                    <select name="InsuranceData.HasInsuranceHistory" class="form-select" onchange="toggleInsuranceHistoryYears()">
+                                        <option value="">בחר</option>
+                                        <option value="true">כן</option>
+                                        <option value="false">לא</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3" id="insuranceHistoryYearsField" style="display: none;">
+                                    <label class="form-label">מכמה שנים יש עבר ביטוחי?</label>
+                                    <select name="InsuranceData.InsuranceHistoryYears" class="form-select">
+                                        <option value="">בחר</option>
+                                        <option value="שנה">שנה</option>
+                                        <option value="שנתיים">שנתיים</option>
+                                        <option value="שלוש שנים">שלוש שנים</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סוג מבוטח</label>
+                                    <select name="InsuranceData.DriverType" class="form-select">
+                                        <option value="">בחר</option>
+                                        <option value="נהג יחיד נקוב">נהג יחיד נקוב</option>
+                                        <option value="2 נהגים נקובים">2 נהגים נקובים</option>
+                                        <option value="כל נהג רגיל">כל נהג רגיל</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">סוג ביטוח רכב</label>
+                                    <select name="InsuranceData.CarInsuranceType" class="form-select">
+                                        <option value="">בחר</option>
+                                        <option value="חובה + צד ג">חובה + צד ג</option>
+                                        <option value="חובה + מקיף">חובה + מקיף</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Lead.Notes" class="form-label">הערות</label>
+                            <textarea asp-for="Lead.Notes" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Lead.Notes" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">קבצים מצורפים</label>
+                            <input type="file" class="form-control" name="files" multiple>
+                            <small class="text-muted">ניתן לבחור מספר קבצים</small>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-primary">שמור</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        function toggleInsuranceFields() {
+            const insuranceType = document.getElementById('insuranceType').value;
+            const homeInsuranceFields = document.getElementById('homeInsuranceFields');
+            const carInsuranceFields = document.getElementById('carInsuranceFields');
+            
+            // הסתרת כל השדות המיוחדים
+            homeInsuranceFields.style.display = 'none';
+            carInsuranceFields.style.display = 'none';
+            
+            // הצגת השדות הרלוונטיים לפי סוג הביטוח
+            if (insuranceType === 'ביטוח דירה') {
+                homeInsuranceFields.style.display = 'block';
+            } else if (insuranceType === 'ביטוח רכב') {
+                carInsuranceFields.style.display = 'block';
+            }
+        }
+        
+        function toggleInsuranceHistoryYears() {
+            const hasInsuranceHistory = document.querySelector('[name="InsuranceData.HasInsuranceHistory"]').value;
+            const insuranceHistoryYearsField = document.getElementById('insuranceHistoryYearsField');
+            
+            if (hasInsuranceHistory === 'true') {
+                insuranceHistoryYearsField.style.display = 'block';
+            } else {
+                insuranceHistoryYearsField.style.display = 'none';
+            }
+        }
+        
+        // הפעלת הפונקציות בטעינת הדף
+        document.addEventListener('DOMContentLoaded', function() {
+            toggleInsuranceFields();
+            toggleInsuranceHistoryYears();
+        });
+    </script>
+} 

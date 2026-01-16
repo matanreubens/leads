@@ -1,0 +1,48 @@
+﻿@page
+@model Leads.Pages.IndexModel
+@{
+    ViewData["Title"] = "דף הבית";
+    Layout = "_LoginLayout";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <h2 class="text-center mb-4">לידים אחרונים</h2>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>תאריך</th>
+                                    <th>שם</th>
+                                    <th>טלפון</th>
+                                    <th>סוג ביטוח</th>
+                                    <th>סוכן</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var lead in Model.RecentLeads)
+                                {
+                                    <tr>
+                                        <td>@lead.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                        <td>@lead.FirstName @lead.LastName</td>
+                                        <td>@lead.Phone</td>
+                                        <td>@lead.InsuranceType</td>
+                                        <td>
+                                            @{
+                                                var agent = await Model.GetAgentName(lead.AgentId);
+                                                @agent
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

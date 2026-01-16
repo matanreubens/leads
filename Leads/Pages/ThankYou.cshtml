@@ -1,0 +1,31 @@
+@page
+@model Leads.Pages.ThankYouModel
+@{
+    ViewData["Title"] = "תודה";
+    Layout = "_LoginLayout";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body text-center p-5">
+                    <h1 class="display-4 mb-4">תודה!</h1>
+                    <div class="alert alert-success mb-4">
+                        @(TempData["SuccessMessage"] ?? "הפרטים נשלחו בהצלחה!")
+                    </div>
+                    <p class="lead">
+                        נציג שלנו יצור איתך קשר בהקדם.
+                    </p>
+                    <hr class="my-4">
+                    <a href="/Leads/Create/@ViewData["plink"]" class="btn btn-primary btn-lg">
+                        צור ליד נוסף
+                    </a>
+                    <a href="/" class="btn btn-primary btn-lg">
+                        חזור לדף הבית
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 

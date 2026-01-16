@@ -1,0 +1,629 @@
+@page
+@model Leads.Pages.Leads.IndexModel
+@{
+    ViewData["Title"] = "לידים בטיפול";
+}
+
+<div class="page-header mx-n3">
+    <div class="container-fluid">
+        <h2>לידים בטיפול</h2>
+        <p>צפייה וניהול לידים פעילים במערכת</p>
+        <div class="d-flex justify-content-end gap-2">
+            @if (User.Identity.IsAuthenticated)
+            {
+                <a asp-page="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i>
+                    הוספת ליד חדש
+                </a>
+            }
+            <a asp-page="History" class="btn btn-secondary">
+                <i class="bi bi-clock-history"></i>
+                היסטוריית לידים
+            </a>
+        </div>
+    </div>
+</div>
+<form method="post" enctype="multipart/form-data"></form>
+
+<div class="card" style="min-height: calc(100vh - 200px); margin: 0 -1rem;">
+    <div class="card-body">
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">
+                @TempData["Error"]
+            </div>
+        }
+        @* <form method="get" class="mb-4">
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="col-md-5 mb-2">
+                    <label class="form-label">חיפוש</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="הקלד לחיפוש...">
+                </div>
+                <div class="col-md-5 mb-2">
+                    <label class="form-label">סינון לפי סטטוס</label>
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">כל הסטטוסים</option>
+                        @foreach (var status in new[] {
+                            "ליד חדש", "בטיפול", "הושלם", "לא רלוונטי", "לא מעוניין",
+                            "נסגר", "המתנה לחזרה", "בקשה פגישה", "נקבעה פגישה",
+                            "לחזור בהמשך", "מספר שגוי", "מחכה למידע"
+                        })
+                        {
+                            <option value="@status" selected="@(Model.Status == status)">@status</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2 d-flex align-items-end">
+                    <a href="/Leads" class="btn btn-secondary w-100">איפוס סינון</a>
+                </div>
+            </div>
+        </form> *@
+
+        @if (Model.Leads.Count == 0)
+        {
+            <div class="alert alert-info">
+                לא נמצאו לידים התואמים את הסינון.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive" style="height: calc(85vh - 180px); overflow-y: auto;">
+                <table class="table table-striped table-hover" id="leadsTable" style="width: 100%;">
+                    <thead>
+                        <tr style="position: sticky; top: 0; background: white; z-index: 1;">
+                            <th hidden data-sort="number">מזהה <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="date">תאריך <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="text">סוכן מפנה <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="text">שם מלא <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="text">טלפון <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="text">אימייל <i class="bi bi-arrow-down-up"></i></th>
+                            <th data-sort="text">סוג ביטוח <i class="bi bi-arrow-down-up"></i></th>
+                            <th>פרטי ביטוח</th>
+                            <th>קבצים</th>
+                            <th data-sort="text">סטטוס <i class="bi bi-arrow-down-up"></i></th>
+                            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                            {
+                                <th data-sort="number">סכום עסקה<i class="bi bi-arrow-down-up"></i></th>
+                            }
+                            <th data-sort="number"> עמלה <i class="bi bi-arrow-down-up"></i></th>
+                            
+                            
+                           
+                           
+                            <th>פעולות</th>
+                        </tr>
+                        <tr class="filters">
+                            <th hidden>
+                                <select class="form-select form-select-sm" data-column="id">
+                                    <option value="">הכל</option>
+                                    @foreach (var id in Model.Leads.Select(l => l.Id).Distinct().OrderBy(id => id))
+                                    {
+                                        <option value="@id">@id</option>
+                                    }
+                                </select>
+                            </th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="date">
+                                    <option value="">הכל</option>
+                                    @foreach (var date in Model.Leads.Select(l => l.CreatedAt.ToString("dd/MM/yyyy")).Distinct().OrderByDescending(d => d))
+                                    {
+                                        <option value="@date">@date</option>
+                                    }
+                                </select>
+                            </th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="agent">
+                                    <option value="">הכל</option>
+                                    @foreach (var agentName in Model.AgentNames.Values.Distinct().OrderBy(n => n))
+                                    {
+                                        <option value="@agentName">@agentName</option>
+                                    }
+                                </select>
+                            </th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="name">
+                                    <option value="">הכל</option>
+                                    @foreach (var name in Model.Leads.Select(l => $"{l.FirstName} {l.LastName}").Distinct().OrderBy(n => n))
+                                    {
+                                        <option value="@name">@name</option>
+                                    }
+                                </select>
+                            </th>
+                           
+                            <th>
+                                <select class="form-select form-select-sm" data-column="phone">
+                                    <option value="">הכל</option>
+                                    @foreach (var phone in Model.Leads.Select(l => l.Phone).Distinct().OrderBy(p => p))
+                                    {
+                                        <option value="@phone">@phone</option>
+                                    }
+                                </select>
+                            </th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="email">
+                                    <option value="">הכל</option>
+                                    @foreach (var email in Model.Leads.Where(l => !string.IsNullOrEmpty(l.Email))
+                                        .Select(l => l.Email).Distinct().OrderBy(e => e))
+                                    {
+                                        <option value="@email">@email</option>
+                                    }
+                                </select>
+                            </th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="insuranceType">
+                                    <option value="">הכל</option>
+                                    <option value="ביטוח עסק">ביטוח עסק</option>
+                                    <option value="ביטוח בעלי חיים">ביטוח בעלי חיים</option>
+                                    <option value="ביטוח דירה">ביטוח דירה</option>
+                                    <option value="ביטוח רכב">ביטוח רכב</option>
+                                </select>
+                            </th>
+                            <th></th>
+                            <th></th>
+                            <th>
+                                <select class="form-select form-select-sm" data-column="status">
+                                    <option value="">הכל</option>
+                                    <option value="ליד חדש">ליד חדש</option>
+                                    <option value="בטיפול">בטיפול</option>
+                                    <option value="הושלם">הושלם</option>
+                                    <option value="לא רלוונטי">לא רלוונטי</option>
+                                    <option value="לא מעוניין">לא מעוניין</option>
+                                    <option value="נסגר">נסגר</option>
+                                    <option value="המתנה לחזרה">המתנה לחזרה</option>
+                                    <option value="בקשה פגישה">בקשה פגישה</option>
+                                    <option value="נקבעה פגישה">נקבעה פגישה</option>
+                                    <option value="לחזור בהמשך">לחזור בהמשך</option>
+                                    <option value="מספר שגוי">מספר שגוי</option>
+                                    <option value="מחכה למידע">מחכה למידע</option>
+                                </select>
+                            </th>
+                            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                            {
+                                <th>
+                                    <select class="form-select form-select-sm" data-column="amount">
+                                        <option value="">הכל</option>
+                                        @foreach (var commission in Model.Leads.Where(l => l.DealAmount.HasValue)
+                                       .Select(l => l.DealAmount.Value.ToString("N0")).Distinct().OrderBy(c => c))
+                                        {
+                                            <option value="@commission">@commission ₪</option>
+                                        }
+                                    </select>
+                                </th>
+                            }
+                            <th>
+                                <select class="form-select form-select-sm" data-column="commission">
+                                    <option value="">הכל</option>
+                                    @foreach (var amount in Model.Leads.Where(l => l.DealAmount.HasValue)
+                                        .Select(l => l.DealAmount.Value.ToString("N0")).Distinct().OrderBy(a => a))
+                                    {
+                                        <option value="@amount">@amount ₪</option>
+                                    }
+                                </select>
+                            </th>
+                            
+                            
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Leads)
+                        {
+                            <tr>
+                                <td hidden>@item.Id</td>
+                                <td>@item.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                                    {
+                                        @(Model.AgentNames.ContainsKey(item.AgentId ?? 0) ? Model.AgentNames[item.AgentId ?? 0] : "אני")
+                                    }
+                                    else
+                                    {
+                                        @(Model.LeadAdmins.ContainsKey(item.Id) ? Model.AdminNames[Model.LeadAdmins[item.Id]] : "לא משויך")
+                                    }
+                                </td>
+                                <td>@item.FirstName @item.LastName</td>
+                                <td>@item.Phone</td>
+                                <td>@item.Email</td>
+                                <td>@item.InsuranceType</td>
+                                <td>
+                                    @if (item.InsuranceType == "ביטוח רכב")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-info" data-bs-toggle="popover"
+                                                title="פרטי ביטוח רכב"
+                                                data-bs-content="מספר רכב: @item.LicensePlateNumber <br/>
+                                                                                סוג רכב: @item.VehicleType  <br/>
+                                                                                תאריך תחילת: @item.PolicyStartDate <br/>
+                                                                                שנות וותק: @item.DrivingLicenseYears <br/>
+                                                                                פרמיית ביטוח: @item.InsurancePremium <br/>
+                                                                                שיעבוד: @item.LienCompany <br/>
+                                                                                שנת רכב: @item.VehicleYear <br/>
+                                                                                מיגון: @item.VehicleSecurity <br/>
+                                                                                יש עבר ביטוחי: @item.HasInsuranceHistory <br/>
+                                                                                עבר ביטוחי: @item.InsuranceHistoryYears <br/>
+                                                                                סוג מבוטח: @item.DriverType <br/>
+                                                                                סוג ביטוח: @item.CarInsuranceType <br/>">
+                                                        <i class="bi bi-car-front"></i>
+                                                    </button>
+                                    }
+                                    else if (item.InsuranceType == "ביטוח דירה")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-info" data-bs-toggle="popover"
+                                                title="פרטי ביטוח דירה"
+                                                data-bs-content="כתובת: @item.Address <br/>
+                                                                               סוג ביטוח: @item.HomeInsuranceType <br/>
+                                                                               סוג מגורים: @item.ResidenceType <br/>
+                                                                               גודל: @item.HomeSize מ״ר <br/>
+                                                                               סכום ביטוח התכולה: @item.ContentInsuranceAmount <br/>
+                                                                               תכשיטים ודברי ערך: @item.HasJewelry<br/>
+                                                                               שיעבוד: @item.MortgageBank<br/>
+                                                                              ">
+                                                        <i class="bi bi-house"></i>
+                                                    </button>
+                                    }
+                                </td>
+                                <td>
+                                    @if (Model.LeadDocuments.ContainsKey(item.Id) && Model.LeadDocuments[item.Id].Any())
+                                    {
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <i class="bi bi-file-earmark-text"></i>
+                                                קבצים (@Model.LeadDocuments[item.Id].Count)
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                @foreach (var doc in Model.LeadDocuments[item.Id])
+                                                {
+                                                    <li>
+                                                        <a class="dropdown-item" href="@doc.FilePath" target="_blank">
+                                                            <i class="bi bi-file-earmark-text"></i>
+                                                            @doc.FileName
+                                                        </a>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">אין קבצים</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                                    {
+                                        <button class="btn btn-sm @Model.GetStatusColor(item.Status)"
+                                                style="width:100%"
+                                                onclick="openStatusModal(@item.Id, '@(string.IsNullOrEmpty(item.Status) ? "ללא סטטוס" : item.Status)')">
+                                            @(string.IsNullOrEmpty(item.Status) ? "ללא סטטוס" : item.Status)
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @Model.GetStatusColor(item.Status)">
+                                            @(string.IsNullOrEmpty(item.Status) ? "ללא סטטוס" : item.Status)
+                                        </span>
+                                    }
+                                </td>
+                                @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                                {
+                                    <td>
+                                        @if (item.DealAmount.HasValue)
+                                        {
+                                            @item.DealAmount.Value.ToString("N0")
+                                            <span>₪</span>
+                                        }
+                                    </td>
+                                }
+                                <td>
+                                    @if (item.CommissionAmount.HasValue)
+                                    {
+                                        @item.CommissionAmount.Value.ToString("N0")
+                                        <span>₪</span>
+                                    }
+                                </td>
+                                
+                                                            
+                                <td>
+                                    <div class="btn-group">
+                                        @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                                        {
+                                            <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-primary" target="_blank">עריכה</a>
+                                            <button type="button" class="btn btn-sm btn-danger" 
+                                                    onclick="confirmDelete(@item.Id)">
+                                                מחיקה
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">פרטים</a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">בחר סטטוס</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="selectStatus('ליד חדש')">ליד חדש</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('בטיפול')">בטיפול</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('הושלם')">הושלם</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('לא רלוונטי')">לא רלוונטי</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('לא מעוניין')">לא מעוניין</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('נסגר')">נסגר</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('המתנה לחזרה')">המתנה לחזרה</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('בקשה פגישה')">בקשה פגישה</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('נקבעה פגישה')">נקבעה פגישה</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('לחזור בהמשך')">לחזור בהמשך</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('מספר שגוי')">מספר שגוי</button>
+                    <button class="btn btn-outline-primary" onclick="selectStatus('מחכה למידע')">מחכה למידע</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Add these functions at the top
+        let selectedLeadId = null;
+
+        function openStatusModal(leadId, currentStatus) {
+            selectedLeadId = leadId;
+            const modal = new bootstrap.Modal(document.getElementById('statusModal'));
+            modal.show();
+        }
+
+        function selectStatus(status) {
+            if (!selectedLeadId) return;
+            var leadId = selectedLeadId;
+            //alert(leadId);
+            fetch(`/Leads/?handler=ChangeStatus`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+               // body: `leadId=${leadId}&status=${status}`
+               body: JSON.stringify({ leadId: leadId, status: status }) // JSON body
+            })
+                .then(response => {
+                    if (response.ok) {
+                        location.reload();
+                    } else {
+                        alert('שגיאה בעדכון הסטטוס');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert(error);
+                });
+        }
+
+        function confirmDelete(id) {
+            if (confirm('האם אתה בטוח שברצונך למחוק ליד זה?')) {
+                fetch(`/api/leads/${id}`, {
+                    method: 'DELETE'
+                })
+                    .then(response => {
+                        if (response.ok) {
+                            location.reload();
+                        } else {
+                            alert('שגיאה במחיקת הליד');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('שגיאה במחיקת הליד');
+                    });
+            }
+        }
+
+        // Existing table sorting and filtering code...
+        document.addEventListener('DOMContentLoaded', function () {
+            // ... rest of your existing JavaScript code ...
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.querySelector('#leadsTable');
+            if (!table) return;
+
+            // Simple Sorting
+            table.querySelectorAll('th[data-sort]').forEach(headerCell => {
+                headerCell.addEventListener('click', function() {
+                    const isAsc = this.classList.contains('asc');
+                    const sortType = this.getAttribute('data-sort');
+                    const columnIndex = Array.from(this.parentElement.children).indexOf(this);
+
+                    // Remove sorting classes from all headers
+                    table.querySelectorAll('th').forEach(th => {
+                        th.classList.remove('asc', 'desc');
+                    });
+
+                    // Add sorting class to current header
+                    this.classList.add(isAsc ? 'desc' : 'asc');
+
+                    // Get all rows from tbody
+                    const tbody = table.querySelector('tbody');
+                    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+                    // Sort rows
+                    rows.sort((row1, row2) => {
+                        const cell1 = row1.children[columnIndex].textContent.trim();
+                        const cell2 = row2.children[columnIndex].textContent.trim();
+
+                        if (sortType === 'number') {
+                            const num1 = parseFloat(cell1.replace(/[^\d.-]/g, '')) || 0;
+                            const num2 = parseFloat(cell2.replace(/[^\d.-]/g, '')) || 0;
+                            return isAsc ? num2 - num1 : num1 - num2;
+                        } 
+                        else if (sortType === 'date') {
+                            const date1 = new Date(cell1.split('/').reverse().join('-'));
+                            const date2 = new Date(cell2.split('/').reverse().join('-'));
+                            return isAsc ? date2 - date1 : date1 - date2;
+                        } 
+                        else {
+                            return isAsc ? 
+                                cell2.localeCompare(cell1, 'he') : 
+                                cell1.localeCompare(cell2, 'he');
+                        }
+                    });
+
+                    // Reorder rows in the table
+                    rows.forEach(row => tbody.appendChild(row));
+                });
+            });
+
+            // Simple Filtering
+            table.querySelectorAll('.filters select').forEach(filter => {
+                filter.addEventListener('change', function() {
+                    const rows = table.querySelectorAll('tbody tr');
+                    const activeFilters = Array.from(table.querySelectorAll('.filters select'))
+                        .filter(f => f.value !== '');
+
+                    rows.forEach(row => {
+                        let shouldShow = true;
+
+                        activeFilters.forEach(activeFilter => {
+                            const filterIndex = Array.from(activeFilter.parentElement.parentElement.children)
+                                .indexOf(activeFilter.parentElement);
+                            const cellValue = row.children[filterIndex].textContent.trim();
+                            const filterValue = activeFilter.value.trim();
+
+                            // If values don't match, hide the row
+                            if (cellValue !== filterValue) {
+                                shouldShow = false;
+                            }
+                        });
+
+                        row.style.display = shouldShow ? '' : 'none';
+                    });
+                });
+            });
+        });
+    </script>
+
+    <style>
+        .container {
+            max-width: 95% !important;
+            padding: 0 !important;
+        }
+        
+        .page-header {
+            padding: 1rem 1.5rem;
+            background: #fff;
+            margin-bottom: 1rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+        .card {
+            border-radius: 0;
+            box-shadow: none;
+            margin: 0 -1.5rem !important;
+            border: none;
+        }
+
+        .table-responsive {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100vw;
+            max-width: 100%;
+        }
+
+        .table {
+            width: 100% !important;
+            margin: 0;
+        }
+
+        .card-body {
+            padding: 0 !important;
+        }
+
+        thead tr:first-child th {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 2;
+            border-top: none;
+        }
+
+        thead tr:nth-child(2) th {
+            position: sticky;
+            top: 43px;
+            background: white;
+            z-index: 2;
+        }
+
+        .filters select {
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        th[data-sort] {
+            cursor: pointer;
+        }
+
+        th[data-sort] i {
+            opacity: 0.3;
+        }
+
+        th[data-sort].asc i, th[data-sort].desc i {
+            opacity: 1;
+        }
+
+        .form-select {
+            position: relative;
+            z-index: 3;
+        }
+
+        .dropdown-menu {
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .dropdown-item {
+            white-space: normal;
+            word-wrap: break-word;
+        }
+
+        .dropdown-item i {
+            margin-right: 5px;
+        }
+
+        /* Additional fixes for full width */
+        body {
+            overflow-x: hidden;
+        }
+
+        .container-fluid {
+            padding: 0;
+            margin: 0;
+            max-width: 100%;
+        }
+
+        main {
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100vw !important;
+        }
+
+        .table td, .table th {
+            white-space: nowrap;
+            padding: 0.5rem;
+        }
+    </style>
+}

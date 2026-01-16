@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - מערכת ניהול לידים</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        html, body {
+            height: 100%;
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            min-height: 100vh;
+        }
+        .content-wrapper {
+            flex: 1 0 auto;
+        }
+        .footer {
+            flex-shrink: 0;
+            background: #ffffff;
+            box-shadow: 0 -0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 15px 15px 0 0;
+            margin-top: auto;
+        }
+        .card {
+            border-radius: 15px;
+            border: 0;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        .input-group-text {
+            border: none;
+        }
+        .form-control {
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
+        }
+        .btn-primary {
+            border-radius: 8px;
+        }
+        .navbar {
+            background: #ffffff !important;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            border-radius: 0 0 15px 15px;
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light border-bottom box-shadow mb-3">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-page="/Index">
+                    <img src="/images/stagentLogo.png" alt="Logo" style="max-height: 40px;">
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (User.Identity?.IsAuthenticated ?? false)
+                        {
+                            @if (User.IsInRole("Admin"))
+                            {
+                                var agentId = User.FindFirst("AgentId")?.Value;
+                                if (agentId == "1") // Super Admin ID
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-page="/Agents/Index">ניהול סוכנים</a>
+                                    </li>
+                                }
+                                else
+                                {
+                                    
+                                        var currentAgentId = User.FindFirst("AgentId")?.Value;
+                                    
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-page="/Leads/Index" asp-route-agentId="@currentAgentId">לידים</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link text-dark" asp-page="/Agents/Index">סוכנים</a>
+                                    </li>
+                                }
+                            }
+                            else
+                            {
+                                
+                                    var currentAgentId = User.FindFirst("AgentId")?.Value;
+                                
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-page="/Leads/Index" asp-route-agentId="@currentAgentId">לידים</a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="content-wrapper">
+        <div class="container">
+            <main role="main" class="pb-12">
+                <div class="row justify-content-center">
+                    <div >
+                        @RenderBody()
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container text-center py-3">
+            <small>&copy; @DateTime.Now.Year - מערכת ניהול לידים. כל הזכויות שמורות.</small>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // בדיקה אם ה-CSS של Bootstrap Icons נטען כראוי
+            const iconStylesheet = Array.from(document.styleSheets).find(sheet => 
+                sheet.href && sheet.href.includes('bootstrap-icons.css'));
+            
+            if (!iconStylesheet) {
+                console.error('Bootstrap Icons stylesheet not loaded');
+            } else {
+                console.log('Bootstrap Icons stylesheet loaded successfully');
+            }
+            
+            // בדיקה אם האייקונים עובדים
+            const testIcon = document.createElement('i');
+            testIcon.className = 'bi bi-check';
+            document.body.appendChild(testIcon);
+            
+            const computedStyle = window.getComputedStyle(testIcon);
+            const fontFamily = computedStyle.getPropertyValue('font-family');
+            
+            if (fontFamily.includes('bootstrap-icons')) {
+                console.log('Bootstrap Icons font loaded successfully');
+            } else {
+                console.error('Bootstrap Icons font not loaded correctly');
+                console.log('Font family:', fontFamily);
+            }
+            
+            document.body.removeChild(testIcon);
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

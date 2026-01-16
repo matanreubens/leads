@@ -1,0 +1,502 @@
+@page
+@using System.Web
+@model Leads.Pages.Agents.IndexModel
+@{
+    ViewData["Title"] = "סוכנים";
+    var isMainAdmin = User.FindFirst("AgentId")?.Value == "1";
+    var baseUrl = $"{Request.Scheme}://{Request.Host}";
+}
+
+<div class="page-header">
+    <h2>ניהול סוכנים</h2>
+    <p>צפייה וניהול של כל הסוכנים במערכת</p>
+</div>
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>רשימת סוכנים</h1>
+        <div>
+            <button type="button" class="btn btn-secondary me-2" onclick="showUpdateCredentialsModal()">
+                <i class="bi bi-key"></i> פרטים שלי
+            </button>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#agentModal">
+                <i class="bi bi-plus-lg"></i> סוכן חדש
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>שם מלא</th>
+                            <th>אימייל</th>
+                            <th>טלפון</th>
+                            <th>אחוז עמלה</th>
+                            <th>סוג משתמש</th>
+                            <th>פעולות</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Agents != null)
+                        {
+                            @foreach (var item in Model.Agents)
+                            {
+                                <tr>
+                                    <td>@Html.Raw(HttpUtility.HtmlEncode(item.FullName))</td>
+                                    <td>@Html.Raw(HttpUtility.HtmlEncode(item.Email))</td>
+                                    <td>@Html.Raw(HttpUtility.HtmlEncode(item.Phone))</td>
+                                    <td>
+                                        @if (item.CommissionPercentage > 0)
+                                        {
+                                            @item.CommissionPercentage.ToString("N1")
+                                            <span>%</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">לא נקבע</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (item.IsAdmin == true)
+                                        {
+                                            <span class="badge bg-primary">מנהל</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">סוכן</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button type="button" style="cursor: pointer;" class="btn btn-sm btn-outline-info"
+                                                    onclick="editAgent(@item.Id, '@item.FullName', '@item.Phone', '@item.Email', @item.CommissionPercentage,'@item.IsActive')">
+                                                <i class="bi bi-pencil-square text-primary"></i>
+                                            </button>
+                                          
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    onclick="deleteAgent(@item.Id)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-success"
+                                                    onclick="showLeadUrl(@item.Id, '@item.PublicId')">
+                                                <i class="bi bi-link-45deg"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Create/Edit Agent -->
+<div class="modal fade" id="agentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="agentId" name="Id" value="0" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">הוסף סוכן חדש</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">
+                                @foreach (var modelState in ViewData.ModelState.Values)
+                                {
+                                    foreach (var error in modelState.Errors)
+                                    {
+                                        <li>@error.ErrorMessage</li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label">שם מלא</label>
+                        <input name="FullName" id="fullName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">טלפון</label>
+                        <input name="Phone" id="phone" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">אימייל</label>
+                        <input name="Email" id="email" class="form-control" type="email" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">אחוז עמלה מכל עסקה</label>
+                        <div class="input-group">
+                            <input name="CommissionPercentage" 
+                                   id="commissionPercentage" 
+                                   class="form-control" 
+                                   type="number" 
+                                   step="0.1" 
+                                   min="0" 
+                                   max="100"
+                                   required />
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <small class="text-muted">
+                            הזן את אחוז העמלה שהסוכן יקבל מכל עסקה שיסגור
+                        </small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">סיסמה</label>
+                        <input name="Password" id="password" class="form-control" type="password" required />
+                    </div>
+                    @if (isMainAdmin)
+                    {
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" 
+                                       name="IsAdmin" id="isAdmin" 
+                                       value="true" />
+                                <input type="hidden" name="IsAdmin" value="false" />
+                                <label class="form-check-label" for="isAdmin">
+                                    הגדר כמנהל מערכת
+                                </label>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ביטול</button>
+                    <button type="submit" class="btn btn-primary">שמור</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add this modal for showing the lead URL -->
+<div class="modal fade" id="leadUrlModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">קישור ליצירת ליד</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">קישור ליצירת ליד עבור הסוכן:</label>
+                    <div class="input-group">
+                        <input type="text" id="leadUrl" class="form-control" readonly />
+                        <button class="btn btn-outline-primary" type="button" onclick="copyLeadUrl()">
+                            <i class="bi bi-clipboard"></i> העתק
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">סגור</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Update Credentials -->
+<div class="modal fade" id="updateCredentialsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">פרטים שלי</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateCredentialsForm">
+                    <div class="mb-3">
+                        <label class="form-label">קישור ליצירת ליד עבורי:</label>
+                        <div class="input-group">
+                            <input type="text" id="userLeadUrl" class="form-control" value="@baseUrl/Leads/Create/@ViewData["agentKey"]" readonly />
+                            <button class="btn btn-outline-primary" type="button" onclick="copyUserLeadUrl()">
+                                <i class="bi bi-clipboard"></i> העתק
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">שם מלא</label>
+                        <input type="text" class="form-control" id="newEmail" name="email">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">סיסמה חדשה</label>
+                        <input type="password" class="form-control" id="newPassword" name="password">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">אימות סיסמה חדשה</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ביטול</button>
+                <button type="button" class="btn btn-primary" onclick="updateCredentials()">שמור</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let agentModal;
+        let leadUrlModal;
+        let updateCredentialsModal;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            agentModal = new bootstrap.Modal(document.getElementById('agentModal'));
+            leadUrlModal = new bootstrap.Modal(document.getElementById('leadUrlModal'));
+            updateCredentialsModal = new bootstrap.Modal(document.getElementById('updateCredentialsModal'));
+            
+            // אם יש שגיאות ולידציה, פתח את המודל
+            @if (!ModelState.IsValid)
+            {
+                <text>
+                agentModal.show();
+                </text>
+            }
+        });
+
+        function editAgent(id, fullName, phone, email, commissionPercentage,isActive) {
+            // יצירת טופס עריכה בתוך מודאל
+            var isact = (isActive == "True") ? true : false;
+            var modalHtml = `
+                <div class="modal fade" id="editAgentModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">עריכת סוכן</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="editAgentForm">
+                                    <input type="hidden" name="id" value="${id}">
+                                    <div class="mb-3">
+                                        <label class="form-label">שם מלא</label>
+                                        <input type="text" class="form-control" name="fullName" value="${fullName}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">טלפון</label>
+                                        <input type="tel" class="form-control" name="phone" value="${phone}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">אימייל</label>
+                                        <input type="email" class="form-control" name="email" value="${email}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">אחוז עמלה מכל עסקה</label>
+                                        <div class="input-group">
+                                            <input type="number" 
+                                                   class="form-control" 
+                                                   name="commissionPercentage" 
+                                                   value="${commissionPercentage}"
+                                                   step="0.1"
+                                                   min="0"
+                                                   max="100"
+                                                   required>
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <small class="text-muted">
+                                            הזן את אחוז העמלה שהסוכן יקבל מכל עסקה שיסגור
+                                        </small>
+                                    </div>`;
+            if (isact) {
+                modalHtml = modalHtml +
+                    `<div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="IsActive" id="isActive" checked />
+                        <label class="form-check-label" for="isActive">
+                            פעיל
+                        </label>
+                    </div>
+                </div>`;
+            }
+            else{
+                modalHtml = modalHtml +
+                    `<div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="IsActive" id="isActive"  />
+                                <label class="form-check-label" for="isActive">
+                                    פעיל
+                                </label>
+                            </div>
+                        </div>`;
+            }
+            modalHtml = modalHtml + `</form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ביטול</button>
+                                <button type="button" class="btn btn-primary" onclick="saveAgent()">שמור</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+            // הוספת המודאל לדף
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            
+            // הצגת המודאל
+            const modal = new bootstrap.Modal(document.getElementById('editAgentModal'));
+            modal.show();
+
+            // הסרת המודאל מה-DOM לאחר סגירה
+            document.getElementById('editAgentModal').addEventListener('hidden.bs.modal', function () {
+                this.remove();
+            });
+        }
+
+        function saveAgent() {
+            const form = document.getElementById('editAgentForm');
+            const formData = new URLSearchParams(new FormData(form));
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            formData.append('isActive', document.getElementById('isActive').checked == "on");
+
+            fetch('?handler=EditAgent', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData.toString()
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // סגירת המודאל ורענון הדף
+                    bootstrap.Modal.getInstance(document.getElementById('editAgentModal')).hide();
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'אירעה שגיאה בעדכון הסוכן');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('אירעה שגיאה בעדכון הסוכן');
+            });
+        }
+
+        function deleteAgent(id) {
+            if (confirm('האם אתה בטוח שברצונך למחוק סוכן זה?')) {
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = '?handler=Delete';
+
+                const idInput = document.createElement('input');
+                idInput.type = 'hidden';
+                idInput.name = 'id';
+                idInput.value = id;
+
+                const antiforgery = document.querySelector('input[name="__RequestVerificationToken"]').cloneNode(true);
+                
+                form.appendChild(idInput);
+                form.appendChild(antiforgery);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+
+        // Open empty modal for new agent
+        document.querySelector('[data-bs-target="#agentModal"]').addEventListener('click', function() {
+            document.getElementById('agentId').value = '0';
+            document.getElementById('fullName').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('commissionPercentage').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('password').required = true;
+            document.getElementById('isAdmin').checked = false;
+            document.getElementById('modalTitle').textContent = 'הוסף סוכן חדש';
+        });
+
+        function showLeadUrl(agentId, publicId) {
+            const url = '@baseUrl/Leads/Create/' + publicId;
+            document.getElementById('leadUrl').value = url;
+            leadUrlModal.show();
+        }
+
+        function copyUserLeadUrl() {
+            const urlInput = document.getElementById('userLeadUrl');
+            urlInput.select();
+            document.execCommand('copy');
+
+            // Show feedback
+            const button = document.querySelector('#leadUrlModal .btn-outline-primary');
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check"></i> הועתק!';
+            setTimeout(() => {
+                button.innerHTML = originalHtml;
+            }, 2000);
+        }
+        function copyLeadUrl() {
+            const urlInput = document.getElementById('leadUrl');
+            urlInput.select();
+            document.execCommand('copy');
+            
+            // Show feedback
+            const button = document.querySelector('#leadUrlModal .btn-outline-primary');
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="bi bi-check"></i> הועתק!';
+            setTimeout(() => {
+                button.innerHTML = originalHtml;
+            }, 2000);
+        }
+
+        function showUpdateCredentialsModal() {
+            // Clear the form
+            document.getElementById('updateCredentialsForm').reset();
+            // Show the modal
+            updateCredentialsModal.show();
+        }
+
+        function updateCredentials() {
+            const form = document.getElementById('updateCredentialsForm');
+            const email = document.getElementById('newEmail').value;
+            const password = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (password !== confirmPassword) {
+                alert('הסיסמאות אינן תואמות');
+                return;
+            }
+
+            const formData = new URLSearchParams();
+            formData.append('email', email);
+            formData.append('password', password);
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            fetch('?handler=UpdateCredentials', {
+                method: 'POST',
+                headers: {
+                    'RequestVerificationToken': token,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData.toString()
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('פרטי ההתחברות עודכנו בהצלחה');
+                    updateCredentialsModal.hide();
+                    // Optionally reload the page
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'אירעה שגיאה בעדכון פרטי ההתחברות');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('אירעה שגיאה בעדכון פרטי ההתחברות');
+            });
+        }
+    </script>
+} 

@@ -1,0 +1,369 @@
+@page
+@model Leads.Pages.Leads.HistoryModel
+@{
+    ViewData["Title"] = "היסטוריית לידים";
+}
+
+<div class="page-header mx-n3">
+    <div class="container-fluid">
+        <h2>היסטוריית לידים</h2>
+        <p>צפייה בלידים שהסתיימו או נסגרו</p>
+        <div class="d-flex justify-content-end">
+            <a asp-page="Index" class="btn btn-primary">
+                <i class="bi bi-arrow-left"></i>
+                חזרה ללידים בטיפול
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card mx-n3 border-0">
+    <div class="card-body px-3">
+        <div class="table-responsive" style="height: calc(85vh - 180px); overflow-y: auto;">
+            <table class="table table-striped table-hover" id="leadsTable">
+                <thead>
+                    <tr style="position: sticky; top: 0; background: white; z-index: 1;">
+                        <th hidden data-sort="number">מזהה <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="date">תאריך <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="text">סוכן מפנה <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="text">שם מלא <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="number">סכום עמלה <i class="bi bi-arrow-down-up"></i></th>
+                        @if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+                        {
+                            <th data-sort="number">עמלה <i class="bi bi-arrow-down-up"></i></th>
+                        }
+                        <th data-sort="text">טלפון <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="text">אימייל <i class="bi bi-arrow-down-up"></i></th>
+                        <th data-sort="text">סוג ביטוח <i class="bi bi-arrow-down-up"></i></th>
+                        <th>פרטי ביטוח</th>
+                        <th>קבצים</th>
+                        <th data-sort="text">סטטוס <i class="bi bi-arrow-down-up"></i></th>
+                        <th>פעולות</th>
+                    </tr>
+                    <tr class="filters">
+                        <th hidden>
+                            <select class="form-select form-select-sm" data-column="id">
+                                <option value="">הכל</option>
+                                @foreach (var id in Model.Leads.Select(l => l.Id).Distinct().OrderBy(id => id))
+                                {
+                                    <option value="@id">@id</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="date">
+                                <option value="">הכל</option>
+                                @foreach (var date in Model.Leads.Select(l => l.CreatedAt.ToString("dd/MM/yyyy")).Distinct().OrderByDescending(d => d))
+                                {
+                                    <option value="@date">@date</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="agent">
+                                <option value="">הכל</option>
+                                @foreach (var agentName in Model.AgentNames.Values.Distinct().OrderBy(n => n))
+                                {
+                                    <option value="@agentName">@agentName</option>
+                                }
+                            </select>
+                        </th>
+                       
+                        <th>
+                            <select class="form-select form-select-sm" data-column="name">
+                                <option value="">הכל</option>
+                                @foreach (var name in Model.Leads.Select(l => $"{l.FirstName} {l.LastName}").Distinct().OrderBy(n => n))
+                                {
+                                    <option value="@name">@name</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="phone">
+                                <option value="">הכל</option>
+                                @foreach (var phone in Model.Leads.Select(l => l.Phone).Distinct().OrderBy(p => p))
+                                {
+                                    <option value="@phone">@phone</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="email">
+                                <option value="">הכל</option>
+                                @foreach (var email in Model.Leads.Select(l => l.Email).Where(e => !string.IsNullOrEmpty(e)).Distinct().OrderBy(e => e))
+                                {
+                                    <option value="@email">@email</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="insuranceType">
+                                <option value="">הכל</option>
+                                @foreach (var type in Model.Leads.Select(l => l.InsuranceType).Distinct().OrderBy(t => t))
+                                {
+                                    <option value="@type">@type</option>
+                                }
+                            </select>
+                        </th>
+                        <th></th>
+                        <th></th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="status">
+                                <option value="">הכל</option>
+                                @foreach (var status in new[] { "לא רלוונטי", "לא מעוניין", "נסגר", "הושלם" })
+                                {
+                                    <option value="@status">@status</option>
+                                }
+                            </select>
+                        </th>
+                        <th>
+                            <select class="form-select form-select-sm" data-column="amount">
+                                <option value="">הכל</option>
+                                @foreach (var amount in Model.Leads.Where(l => l.DealAmount.HasValue).Select(l => l.DealAmount.Value.ToString("N0")).Distinct().OrderBy(a => a))
+                                {
+                                    <option value="@amount">@amount ₪</option>
+                                }
+                            </select>
+                        </th>
+                        @if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+                        {
+                            <th>
+                                <select class="form-select form-select-sm" data-column="commission">
+                                    <option value="">הכל</option>
+                                    @foreach (var commission in Model.Leads.Where(l => l.CommissionAmount.HasValue).Select(l => l.CommissionAmount.Value.ToString("N0")).Distinct().OrderBy(c => c))
+                                    {
+                                        <option value="@commission">@commission ₪</option>
+                                    }
+                                </select>
+                            </th>
+                        }
+                       
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Leads)
+                    {
+                        <tr>
+                            <td hidden>@item.Id</td>
+                            <td>@item.CreatedAt.ToString("dd/MM/yyyy")</td>
+                            <td>@(Model.AgentNames.ContainsKey(item.AgentId ?? 0) ? Model.AgentNames[item.AgentId ?? 0] : "")</td>
+                            <td>@($"{item.FirstName} {item.LastName}")</td>
+                            <td>@item.Phone</td>
+                            <td>@item.Email</td>
+                            <td>@item.InsuranceType</td>
+                            <td>
+                                <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">
+                                    <i class="bi bi-info-circle"></i>
+                                </a>
+                            </td>
+                            <td>
+                                @if (Model.LeadDocuments.ContainsKey(item.Id) && Model.LeadDocuments[item.Id].Any())
+                                {
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton-@item.Id" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="bi bi-file-earmark-text"></i>
+                                            <span class="badge bg-light text-dark">@Model.LeadDocuments[item.Id].Count</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton-@item.Id">
+                                            @foreach (var doc in Model.LeadDocuments[item.Id])
+                                            {
+                                                <li>
+                                                    <a class="dropdown-item" href="@doc.FilePath" target="_blank">
+                                                        <i class="bi bi-file-earmark"></i>
+                                                        @doc.FileName
+                                                    </a>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline-secondary" disabled>
+                                        <i class="bi bi-file-earmark-text"></i>
+                                    </button>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-@Model.GetStatusColor(item.Status)">@item.Status</span>
+                            </td>
+                            <td>@(item.DealAmount?.ToString("N0") ?? "") ₪</td>
+                            @if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+                            {
+                                <td>@(item.CommissionAmount?.ToString("N0") ?? "") ₪</td>
+                            }
+                           
+                            <td>
+                                <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .container {
+            max-width: 95% !important;
+            padding: 0 !important;
+        }
+        
+        .page-header {
+            padding: 1rem 1.5rem;
+            background: #fff;
+            margin-bottom: 1rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+        .card {
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .table-responsive {
+            margin: 0 -1.5rem;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        thead tr:first-child th {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 2;
+            border-top: none;
+        }
+
+        thead tr:nth-child(2) th {
+            position: sticky;
+            top: 43px;
+            background: white;
+            z-index: 2;
+        }
+
+        .filters select {
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        th[data-sort] {
+            cursor: pointer;
+        }
+
+        th[data-sort] i {
+            opacity: 0.3;
+        }
+
+        th[data-sort].asc i, th[data-sort].desc i {
+            opacity: 1;
+        }
+
+        .form-select {
+            position: relative;
+            z-index: 3;
+        }
+
+        /* Make sure the table takes up full width */
+        .table-responsive .table {
+            width: 100% !important;
+        }
+
+        /* Adjust padding for better full-width appearance */
+        .card-body {
+            padding: 0 1.5rem;
+        }
+
+        /* Add these new styles for the document dropdown */
+        .dropdown-menu {
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .dropdown-item {
+            white-space: normal;
+            word-wrap: break-word;
+        }
+
+        .dropdown-item i {
+            margin-right: 5px;
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.getElementById('leadsTable');
+            const headers = table.querySelectorAll('th[data-sort]');
+            const filters = table.querySelectorAll('.filters select');
+            let sortColumn = null;
+            let sortDirection = 'asc';
+
+            headers.forEach(header => {
+                header.addEventListener('click', () => {
+                    const type = header.getAttribute('data-sort');
+                    const index = Array.from(header.parentElement.children).indexOf(header);
+                    
+                    if (sortColumn === index) {
+                        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        sortColumn = index;
+                        sortDirection = 'asc';
+                    }
+
+                    const tbody = table.querySelector('tbody');
+                    const rows = Array.from(tbody.querySelectorAll('tr'));
+
+                    rows.sort((a, b) => {
+                        let aVal = a.children[index].textContent.trim();
+                        let bVal = b.children[index].textContent.trim();
+                        
+                        if (type === 'number') {
+                            aVal = parseFloat(aVal.replace(/[^\d.-]/g, '')) || 0;
+                            bVal = parseFloat(bVal.replace(/[^\d.-]/g, '')) || 0;
+                        } else if (type === 'date') {
+                            aVal = new Date(aVal.split('/').reverse().join('-'));
+                            bVal = new Date(bVal.split('/').reverse().join('-'));
+                        }
+                        
+                        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+                        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+                        return 0;
+                    });
+                    
+                    rows.forEach(row => tbody.appendChild(row));
+                });
+            });
+
+            filters.forEach((filter) => {
+                filter.addEventListener('change', () => {
+                    const tbody = table.querySelector('tbody');
+                    const rows = tbody.querySelectorAll('tr');
+                    
+                    rows.forEach(row => {
+                        let show = true;
+                        filters.forEach((f) => {
+                            if (f.value) {
+                                const columnIndex = Array.from(f.parentElement.parentElement.children).indexOf(f.parentElement);
+                                const cell = row.children[columnIndex];
+                                const value = cell.textContent.trim();
+                                
+                                if (!value.includes(f.value)) {
+                                    show = false;
+                                }
+                            }
+                        });
+                        row.style.display = show ? '' : 'none';
+                    });
+                });
+            });
+        });
+    </script>
+} 

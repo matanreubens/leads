@@ -1,0 +1,23 @@
+@using Microsoft.AspNetCore.Identity
+@using Leads.Models
+
+<ul class="navbar-nav">
+@if (User.Identity?.IsAuthenticated ?? false)
+{
+    var userName = User.Identity.Name;
+    <li class="nav-item">
+        <span class="nav-link text-dark">שלום @userName</span>
+    </li>
+    <li class="nav-item">
+        <form class="form-inline" asp-page="/Account/Logout" method="post">
+            <button type="submit" class="nav-link btn btn-link text-dark">התנתק</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" asp-page="/Account/Login">התחבר</a>
+    </li>
+}
+</ul> 

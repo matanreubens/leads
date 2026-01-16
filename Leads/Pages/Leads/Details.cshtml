@@ -1,0 +1,161 @@
+@page "{id:int}"
+@model Leads.Pages.Leads.DetailsModel
+@{
+    ViewData["Title"] = "פרטי ליד";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h2 class="text-center mb-4">פרטי ליד</h2>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5>פרטים אישיים</h5>
+                            <dl class="row">
+                                <dt class="col-sm-4">שם מלא</dt>
+                                <dd class="col-sm-8">@Model.Lead.FirstName @Model.Lead.LastName</dd>
+
+                                <dt class="col-sm-4">טלפון</dt>
+                                <dd class="col-sm-8">@Model.Lead.Phone</dd>
+
+                                <dt class="col-sm-4">אימייל</dt>
+                                <dd class="col-sm-8">@Model.Lead.Email</dd>
+
+                                <dt class="col-sm-4">תעודת זהות</dt>
+                                <dd class="col-sm-8">@Model.Lead.IdNumber</dd>
+
+                                <dt class="col-sm-4">סוכן</dt>
+                                <dd class="col-sm-8">@Model.AgentName</dd>
+
+                                <dt class="col-sm-4">תאריך יצירה</dt>
+                                <dd class="col-sm-8">@Model.Lead.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                                <dt class="col-sm-4">סטטוס</dt>
+                                <dd class="col-sm-8">
+                                    <span class="badge">@Model.Lead.Status</span>
+                                </dd>
+                            </dl>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5>פרטי ביטוח</h5>
+                            <dl class="row">
+                                <dt class="col-sm-4">סוג ביטוח</dt>
+                                <dd class="col-sm-8">@Model.Lead.InsuranceType</dd>
+
+                                @if (Model.Lead.InsuranceType == "ביטוח רכב")
+                                {
+                                    <dt class="col-sm-4">מספר רכב</dt>
+                                    <dd class="col-sm-8">@Model.Lead.LicensePlateNumber</dd>
+
+                                    <dt class="col-sm-4">סוג רכב</dt>
+                                    <dd class="col-sm-8">@Model.Lead.VehicleType</dd>
+
+                                    <dt class="col-sm-4">שנת רכב</dt>
+                                    <dd class="col-sm-8">@Model.Lead.VehicleYear</dd>
+
+                                    <dt class="col-sm-4">סוג ביטוח</dt>
+                                    <dd class="col-sm-8">@Model.Lead.CarInsuranceType</dd>
+
+                                    <dt class="col-sm-4">שנות ותק</dt>
+                                    <dd class="col-sm-8">@Model.Lead.DrivingLicenseYears</dd>
+
+                                    <dt class="col-sm-4">עבר ביטוחי</dt>
+                                    <dd class="col-sm-8">@(Model.Lead.HasInsuranceHistory == true ? "יש" : "אין")</dd>
+                                }
+                                else if (Model.Lead.InsuranceType == "ביטוח דירה")
+                                {
+                                    <dt class="col-sm-4">כתובת</dt>
+                                    <dd class="col-sm-8">@Model.Lead.Address</dd>
+
+                                    <dt class="col-sm-4">סוג דירה</dt>
+                                    <dd class="col-sm-8">@Model.Lead.ResidenceType</dd>
+
+                                    <dt class="col-sm-4">גודל</dt>
+                                    <dd class="col-sm-8">@Model.Lead.HomeSize מ"ר</dd>
+
+                                    <dt class="col-sm-4">סוג ביטוח</dt>
+                                    <dd class="col-sm-8">@Model.Lead.HomeInsuranceType</dd>
+
+                                    <dt class="col-sm-4">תכולה</dt>
+                                    <dd class="col-sm-8">@Model.Lead.ContentInsuranceAmount ₪</dd>
+
+                                    <dt class="col-sm-4">תכשיטים</dt>
+                                    <dd class="col-sm-8">@(Model.Lead.HasJewelry == true ? "יש" : "אין")</dd>
+                                }
+                            </dl>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h5 class="mb-0">הערות</h5>
+                        </div>
+                        <div class="card-body">
+                            @if (Model.Lead.LeadComments.Any())
+                            {
+                                <div class="comments-list">
+                                    @foreach (var comment in Model.Lead.LeadComments.OrderByDescending(c => c.CreatedAt))
+                                    {
+                                        <div class="comment-item border-bottom pb-3 mb-3">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <div>
+                                                    <span class="fw-bold">@comment.CreatedByName</span>
+                                                </div>
+                                                <div>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-clock me-1"></i>
+                                                        @comment.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                                                    </small>
+                                                </div>
+                                            </div>
+                                            <div class="comment-text">@comment.Comment</div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-3">
+                                    <i class="bi bi-chat-left-text fs-4 d-block mb-2"></i>
+                                    אין הערות עדיין
+                                </div>
+                            }
+                            
+                            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                            {
+                                <div class="add-comment mt-3">
+                                    <div class="input-group">
+                                        <textarea class="form-control" id="newComment" rows="2" placeholder="הוסף הערה חדשה..."></textarea>
+                                        <button class="btn btn-primary" type="button" onclick="addComment()">
+                                            <i class="bi bi-plus-circle"></i>
+                                            הוסף
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.Lead.DocumentPath))
+                    {
+                        <div class="mb-4">
+                            <h5>מסמכים</h5>
+                            <a href="@Model.Lead.DocumentPath" target="_blank" class="btn btn-outline-primary">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                צפה במסמך
+                            </a>
+                        </div>
+                    }
+
+                    <div class="text-center">
+                        <a href="javascript:history.back()" class="btn btn-secondary">חזרה</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 

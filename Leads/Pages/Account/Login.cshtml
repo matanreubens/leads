@@ -1,0 +1,86 @@
+@page
+@model Leads.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "התחברות";
+    Layout = "_LoginLayout";
+}
+
+<div class="container">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6 col-lg-4">
+            <div class="text-center mb-4">
+                <img src="/images/stagentLogo.png" alt="Logo" class="img-fluid mb-4" style="max-width: 150px;">
+                <h2 class="text-primary">ברוכים הבאים</h2>
+                <p class="text-muted">התחברו למערכת ניהול הלידים</p>
+            </div>
+            
+            <div class="card shadow-lg border-0">
+                <div class="card-body p-5">
+                    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                    {
+                        <div class="alert alert-danger">@Model.ErrorMessage</div>
+                    }
+
+                    <form method="post">
+                        @if (Model.ReturnUrl != null)
+                        {
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                        }
+                        <div class="mb-4">
+                            <label asp-for="LoginInput.Email" class="form-label">אימייל</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                <input asp-for="LoginInput.Email" class="form-control" placeholder="הזן אימייל" />
+                            </div>
+                            <span asp-validation-for="LoginInput.Email" class="text-danger"></span>
+                        </div>
+                        <div class="mb-4">
+                            <label asp-for="LoginInput.Password" class="form-label">סיסמא</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                                <input asp-for="LoginInput.Password" type="password" class="form-control" placeholder="הזן סיסמא" />
+                            </div>
+                            <span asp-validation-for="LoginInput.Password" class="text-danger"></span>
+                        </div>
+                        <div class="mb-4 form-check">
+                            <input asp-for="LoginInput.RememberMe" class="form-check-input" />
+                            <label asp-for="LoginInput.RememberMe" class="form-check-label">זכור אותי</label>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">התחבר</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4 text-muted">
+                <small>&copy; @DateTime.Now.Year מערכת ניהול לידים. כל הזכויות שמורות.</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        body {
+            background: #ffffff;
+        }
+        .card {
+            border-radius: 15px;
+        }
+        .input-group-text {
+            border: none;
+        }
+        .form-control {
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
+        }
+        .btn-primary {
+            border-radius: 8px;
+        }
+    </style>
+} 
